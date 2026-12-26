@@ -416,7 +416,8 @@
     </nav>
 
     <!-- Footer Status -->
-    <div class="px-4 py-3 border-t border-slate-800/80 text-[10px] text-slate-500 flex flex-col gap-1">
+    <div class="px-4 py-3 border-t border-slate-800/80 text-[10px] text-slate-500 flex flex-col gap-1.5">
+      <button onclick="lockAppScreen()" class="w-full py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium transition">🔒 Kunci Layar</button>
       <div class="flex items-center justify-between">
         <span>PSAK / IFRS Engine v3.0</span>
         <span id="storage-status-badge" class="flex items-center gap-1 text-emerald-400">
@@ -1652,11 +1653,16 @@
       }
     }
 
+    function getPeerCandidates() {
+      const real = state.companies.filter(c => !c.isSimulation && !['SIMK', 'SIMI', 'SIMB'].includes(String(c.ticker || '').toUpperCase()));
+      return real.length > 0 ? real : state.companies;
+    }
     function syncPeerSelection() {
-      const validIds = new Set(state.companies.map(c => c.id));
+      const candidates = getPeerCandidates();
+      const validIds = new Set(candidates.map(c => c.id));
       peerSelectedIds = peerSelectedIds.filter(id => validIds.has(id));
       if (peerSelectedIds.length === 0) {
-        peerSelectedIds = state.companies.slice(0, 2).map(c => c.id);
+        peerSelectedIds = candidates.slice(0, 2).map(c => c.id);
       }
     }
 
@@ -2234,7 +2240,8 @@
       }).join('');
 
       const sel = document.getElementById('global-company-select');
-      sel.innerHTML = state.companies.map(c =>
+      const visibleCompanies = getPeerCandidates();
+      sel.innerHTML = visibleCompanies.map(c =>
         `<option value="${escapeAttr(c.id)}" ${c.id === state.activeCompanyId ? 'selected' : ''}>${escapeHtml(c.ticker)} — ${c.isSimulation ? '[SIMULASI] ' : ''}${escapeHtml(c.name.replace('[SIMULASI] ', ''))}</option>`
       ).join('');
 
@@ -3528,9 +3535,9 @@
         ['Unit Scale', unit, 5], ['Shares Outstanding (Juta)', isNum(comp.sharesOutstanding) ? comp.sharesOutstanding : null, 9],
         ['Current Share Price (' + cur + ')', isNum(comp.sharePrice) ? comp.sharePrice : null, 9],
         ['Financial Statement Basis', isFin ? 'Sektor Keuangan (Bank/Finance)' : 'Korporat Non-Keuangan (Konsolidasi)', 5],
-        ['Audited / Unaudited Status', comp.isSimulation ? 'Simulasi / Non-Audit' : 'Auditan (IDX XBRL / Publikasi Resmi)', 5],
+        ['Audited / Unaudited Status', comp.isSimulation ? 'Simulasi / Non-Audit' : 'Belum Diverifikasi (Input Pengguna)', 5],
         ['Reporting Period', 'FY2021 – FY2025 (FY2020 opsional sbg saldo pembuka)', 5],
-        ['Data Source', comp.isSimulation ? 'Internal Simulation Dataset' : 'Laporan Keuangan Tahunan Auditan IDX XBRL', 5],
+        ['Data Source', comp.isSimulation ? 'Internal Simulation Dataset' : 'Input Pengguna / Import', 5],
         ['Report Generation Date', exportDate, 5],
         ['Description', comp.description || '-', 5], ['Business Model', comp.businessModel || '-', 5],
         ['Analyst Notes', comp.analystNotes || '-', 5]
@@ -4813,7 +4820,7 @@
      *************************************************************************/
     function renderPeerComparison(el) {
       syncPeerSelection();
-      const all = state.companies;
+      const all = getPeerCandidates();
       // Dynamically gather all FY periods across all companies, sorted chronologically
       const allFySet = new Set();
       all.forEach(c => getSortedPeriods(c, 'FY').forEach(p => allFySet.add(p)));
